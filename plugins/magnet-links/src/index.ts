@@ -3,8 +3,12 @@ function linkifyMagnets(msg: Phoenix.Message) {
   if (!msg.content.includes("magnet:?")) return
 
   msg.content = msg.content.replaceAll(/(?<=^|\s)magnet:\?\S+/gm, (magnet) => {
-    const dnRaw = /magnet:\?.*?dn=([^&]*)/.exec(magnet)?.[1] ?? 'magnet'
-    const dn = decodeURIComponent(dnRaw.replace(/\+/g, " ")).replaceAll('\`', '\\`')
+    let dn = /magnet:.*?[?&]dn=([^&]*)/.exec(magnet)?.[1] ?? 'magnet'
+    try {
+      dn = decodeURIComponent(dn.replace(/\+/g, " ")).replaceAll("\`", "\\'")
+    } catch { // URIError
+      dn = "magnet"
+    }
     return `[\`${dn}\`](<https://lifailon.github.io/magnet2url#${magnet}>)`
   });
 }
@@ -14,8 +18,9 @@ phoenix.discord.onResponse({ method: "GET", pathPrefix: "/channels/", pathSuffix
   if (!/^\/channels\/\d+\/messages(?:\?|$)/.test(res.path)) return
   if (!res.body.includes("magnet:?")) return // minor optimization: dont parse json for batch that contains nothing to fix
 
-  const messages = JSON.parse(res.body)
+  const messages = JSON.parse(res.body) as unknown
   if (!Array.isArray(messages)) return
+  if (messages.some(message => Object.hasOwn(message, "content")))
 
   messages.map(linkifyMagnets)
   return { body: messages }
