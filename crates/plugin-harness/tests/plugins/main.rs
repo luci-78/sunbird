@@ -79,6 +79,7 @@ mod taptap;
 mod text_replace;
 mod translate;
 mod typing_indicator;
+mod unindent;
 mod unsuppress_embeds;
 mod valid_user;
 mod view_icons;
