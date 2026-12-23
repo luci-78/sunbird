@@ -137,10 +137,10 @@ fn unindent_fence(block: &str) -> Cow<'_, str> {
    let Some((header, rest)) = block.split_once('\n') else {
       return Cow::Borrowed(block);
    };
-   if !rest.contains('\n') {
-      return Cow::Borrowed(block);
-   }
-   let (body, closing) = rest.strip_suffix("\n```").map_or((rest, ""), |b| (b, "\n```"));
+   let (body, closing) = match rest.rsplit_once('\n') {
+      Some((body, last)) if last.trim_start_matches([' ', '\t']) == "```" => (body, "\n```"),
+      _ => (rest, ""),
+   };
    Cow::Owned(format!("{header}\n{}{closing}", unindent_block(body)))
 }
 
